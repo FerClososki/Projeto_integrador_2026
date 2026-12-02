@@ -25,6 +25,8 @@ export function CustomInput({ label, error, isPassword, value, onChangeText, ...
           placeholderTextColor={colors.textLight}
           secureTextEntry={isPassword && !showPassword}
           {...rest}
+          autoCapitalize="none"
+          autoCorrect={false}
           value={value}
           onChangeText={onChangeText}
         />

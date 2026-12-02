@@ -54,7 +54,7 @@ export function AddressEditor({ initialAddress, saving, onSave }: Props) {
         editable={!saving && !(options.automatic && lookingUp)}
         keyboardType={options.numeric ? 'number-pad' : 'default'}
         maxLength={options.maxLength}
-        onChangeText={value => setDraft(current => ({ ...current, [name]: value.toLowerCase() }))}
+        onChangeText={value => setDraft(current => ({ ...current, [name]: value }))}
       />
     </View>
   );

@@ -169,7 +169,6 @@ export function CheckoutScreen({ navigation }: any) {
   }, [address.zipCode]);
 
   const updateAddress = (field: keyof typeof address, value: string) => {
-    value = value.toLowerCase();
     addressEdited.current = true;
     if (field === 'zipCode') savedZipCode.current = null;
     setAddress(current => field === 'zipCode' && current.zipCode !== value
