@@ -20,13 +20,13 @@ export function CustomInput({ label, error, isPassword, value, onChangeText, ...
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputWrapper, error ? styles.inputError : null]}>
-        <TextInput autoCapitalize="none" autoCorrect={false}
+        <TextInput
           style={styles.input}
           placeholderTextColor={colors.textLight}
           secureTextEntry={isPassword && !showPassword}
           {...rest}
-          value={isPassword ? value : value?.toLowerCase()}
-          onChangeText={text => onChangeText?.(isPassword ? text : text.toLowerCase())}
+          value={value}
+          onChangeText={onChangeText}
         />
         {isPassword && (
           <Pressable onPress={() => setShowPassword(!showPassword)}>

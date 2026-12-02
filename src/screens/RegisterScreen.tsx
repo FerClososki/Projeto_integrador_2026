@@ -48,7 +48,7 @@ export function RegisterScreen({ navigation }: any) {
           <Text style={styles.title}>Crie sua conta</Text>
 
           <View style={styles.form}>
-            <CustomInput label="Nome completo" value={name} onChangeText={setName} placeholder="Seu nome" />
+            <CustomInput label="Nome completo" value={name} onChangeText={setName} autoCapitalize="words" placeholder="Seu nome" />
             <CustomInput label="E-mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="exemplo@email.com" />
             <CustomInput label="Telefone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="(00) 00000-0000" />
             <CustomInput label="Senha" isPassword value={password} onChangeText={setPassword} placeholder="Mínimo 6 caracteres" />
