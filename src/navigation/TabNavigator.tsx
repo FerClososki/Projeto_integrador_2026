@@ -6,11 +6,12 @@ import { CategoriesScreen } from '../screens/CategoriesScreen'; // <-- Verifique
 import { CartScreen } from '../screens/CartScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { OrdersScreen } from '../screens/OrdersScreen';
-import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
 export function TabNavigator() {
+  const { colors } = useTheme();
   return (
     <Tab.Navigator 
       screenOptions={({ route }) => ({

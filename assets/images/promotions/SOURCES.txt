@@ -1,0 +1,30 @@
+Fotos da seleção promocional
+
+As imagens finais (*-foto.png) são recortes de fotografias de produtos.
+As quatro imagens antigas (abaco.png, tangram.png, formas.png, numeros.png)
+não são mais referenciadas pelo catálogo promocional.
+
+Fontes das fotografias:
+abaco-foto.png: https://www.pngwing.com/en/free-png-plimz
+tangram-foto.png: https://global.hape.com/tangram-e1630
+formas-foto.png: https://global.hape.com/geometry-puzzle-e1615
+numeros-foto.png: https://global.hape.com/colours-numbers-puzzle-e1657
+boneca-foto.png: https://www.pngwing.com/en/free-png-bnqpa
+cha-foto.png: https://www.pngwing.com/en/free-png-tdijc
+escavadeira-foto.png: https://www.pngwing.com/en/free-png-bbibz
+coelho-foto.png: https://www.pngwing.com/en/free-png-bsgbr
+medico-foto.png: https://www.pngwing.com/en/free-png-semwr
+
+Os arquivos PNGWing são indicados pelo site para uso não comercial.
+As fotografias Hape pertencem ao fabricante. Este registro não transfere
+direitos sobre as fotografias nem concede licença para uso comercial.
+
+Edição: ferramenta integrada image_gen, modo background-extraction,
+transparent_background=true, uma fotografia de referência por chamada.
+Instrução aplicada: remover somente o fundo branco ou quadriculado e
+substituí-lo por transparência alfa real; preservar o brinquedo fotografado,
+suas peças, cores, texturas, proporções e perspectiva; não estilizar nem
+acrescentar objetos ou textos; manter o produto inteiro e centralizado.
+
+Os preços e os descontos são dados demonstrativos do aplicativo, não
+cotações dos fabricantes ou dos sites de origem.

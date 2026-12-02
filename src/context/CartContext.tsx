@@ -3,6 +3,7 @@ import { CartItem, Product, Coupon } from '../types';
 import { AuthContext } from './AuthContext';
 import { storageService } from '../services/storageService';
 import { calculateSubtotal, calculateShipping, calculatePixDiscount } from '../utils/pricing';
+import { calculateCouponDiscount, findCoupon, getCouponError } from '../utils/coupons';
 
 interface CartContextData {
   items: CartItem[];
@@ -11,10 +12,11 @@ interface CartContextData {
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   coupon: Coupon | null;
-  applyCoupon: (code: string) => boolean;
+  applyCoupon: (code: string) => string | null;
   removeCoupon: () => void;
   subtotal: number;
   shipping: number;
+  couponDiscount: number;
   pixDiscount: number;
   total: number;
 }
@@ -24,7 +26,15 @@ export const CartContext = createContext<CartContextData>({} as CartContextData)
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useContext(AuthContext);
   const [items, setItems] = useState<CartItem[]>([]);
-  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  const [selectedCoupon, setCoupon] = useState<Coupon | null>(null);
+  const subtotal = useMemo(() => calculateSubtotal(items), [items]);
+  const coupon = selectedCoupon && !getCouponError(selectedCoupon, subtotal) ? selectedCoupon : null;
+
+  useEffect(() => {
+    if (selectedCoupon && getCouponError(selectedCoupon, subtotal)) setCoupon(null);
+  }, [selectedCoupon, subtotal]);
+
+  useEffect(() => { setCoupon(null); }, [user?.id]);
 
   // Carrega o carrinho específico do usuário logado
   useEffect(() => {
@@ -87,24 +97,25 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCoupon(null);
   };
 
-  const applyCoupon = (code: string): boolean => {
-    if (code.toUpperCase() === 'FRETEGRATIS') {
-      setCoupon({ code: 'FRETEGRATIS', freeShipping: true, description: 'Frete Grátis' });
-      return true;
-    }
-    return false;
+  const applyCoupon = (code: string): string | null => {
+    const candidate = findCoupon(code);
+    if (!candidate) return 'Cupom inválido.';
+    const error = getCouponError(candidate, subtotal);
+    if (error) return error;
+    setCoupon(candidate);
+    return null;
   };
 
   const removeCoupon = () => setCoupon(null);
 
-  const subtotal = useMemo(() => calculateSubtotal(items), [items]);
   const shipping = useMemo(() => calculateShipping('SP', subtotal, !!coupon?.freeShipping), [subtotal, coupon]);
-  const pixDiscount = useMemo(() => calculatePixDiscount(subtotal), [subtotal]);
-  const total = subtotal + shipping - pixDiscount;
+  const couponDiscount = calculateCouponDiscount(coupon, subtotal);
+  const pixDiscount = calculatePixDiscount(subtotal - couponDiscount);
+  const total = Math.round((subtotal - couponDiscount + shipping - pixDiscount) * 100) / 100;
 
   return (
     <CartContext.Provider
-      value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, coupon, applyCoupon, removeCoupon, subtotal, shipping, pixDiscount, total }}
+      value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, coupon, applyCoupon, removeCoupon, subtotal, shipping, couponDiscount, pixDiscount, total }}
     >
       {children}
     </CartContext.Provider>

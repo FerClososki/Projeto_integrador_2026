@@ -3,7 +3,8 @@ import { View, Text, TextInput, StyleSheet, Switch } from 'react-native';
 import { SavedAddress } from '../services/addressService';
 import { findAddressByZipCode } from '../services/zipCodeService';
 import { PrimaryButton } from './PrimaryButton';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function AddressEditor({ initialAddress, saving, onSave }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [draft, setDraft] = useState(initialAddress);
   const [query, setQuery] = useState('');
   const [lookingUp, setLookingUp] = useState(false);
@@ -45,23 +47,22 @@ export function AddressEditor({ initialAddress, saving, onSave }: Props) {
   const field = (name: keyof SavedAddress, label: string, options: { numeric?: boolean; maxLength?: number; automatic?: boolean } = {}) => (
     <View style={styles.field} key={name}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
+      <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight}
         style={styles.input}
         accessibilityLabel={label}
         value={String(draft[name] ?? '')}
         editable={!saving && !(options.automatic && lookingUp)}
         keyboardType={options.numeric ? 'number-pad' : 'default'}
         maxLength={options.maxLength}
-        autoCapitalize={name === 'state' ? 'characters' : 'sentences'}
-        onChangeText={value => setDraft(current => ({ ...current, [name]: name === 'state' ? value.toUpperCase() : value }))}
+        onChangeText={value => setDraft(current => ({ ...current, [name]: value.toLowerCase() }))}
       />
     </View>
   );
 
   return <View>
     <Text style={styles.label}>CEP</Text>
-    <TextInput style={styles.input} accessibilityLabel="CEP" placeholder="00000-000"
-      value={draft.zipCode.replace(/(\d{5})(\d)/, '$1-$2')} keyboardType="number-pad" maxLength={9} editable={!saving}
+    <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={styles.input} accessibilityLabel="CEP" placeholder="00000000"
+      value={draft.zipCode} keyboardType="number-pad" maxLength={9} editable={!saving} selectTextOnFocus
       onChangeText={value => {
         const zipCode = value.replace(/\D/g, '').slice(0, 8);
         if (zipCode === draft.zipCode) return;
@@ -86,7 +87,7 @@ export function AddressEditor({ initialAddress, saving, onSave }: Props) {
   </View>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   field: { marginBottom: spacing.md },
   label: { color: colors.text, fontSize: 14, fontWeight: '500', flexShrink: 1 },
   input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, marginTop: 6, color: colors.text, backgroundColor: colors.surface, fontSize: 16 },

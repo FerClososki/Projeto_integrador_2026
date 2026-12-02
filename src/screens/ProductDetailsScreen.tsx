@@ -1,23 +1,34 @@
 import React, { useState, useContext } from 'react';
 import { View, Text, Image, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { products } from '../data/products';
+import { findProductById } from '../data/findProduct';
 import { CartContext } from '../context/CartContext';
 import { FavoritesContext } from '../context/FavoritesContext';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { formatCurrency } from '../utils/currency';
 
 export function ProductDetailsScreen({ route, navigation }: any) {
-  const { productId } = route.params;
-  const product = products.find(p => p.id === productId);
+  const { colors, styles } = useThemeStyles(createStyles);
+  const productId = route.params?.productId;
+  const product = findProductById(productId);
   const { addToCart } = useContext(CartContext);
   const { isFavorite, toggleFavorite } = useContext(FavoritesContext);
   const [quantity, setQuantity] = useState(1);
 
-  if (!product) return <Text>Produto não encontrado</Text>;
+  if (!product) return (
+    <View style={styles.container}>
+      <ScreenHeader title="Produto" onBack={() => navigation.goBack()} />
+      <View style={styles.content}>
+        <Text style={styles.description}>Produto não encontrado.</Text>
+        <PrimaryButton title="Voltar ao Início" onPress={() => navigation.navigate('Home')} />
+      </View>
+    </View>
+  );
 
   const favorite = isFavorite(product.id);
 
@@ -34,11 +45,11 @@ export function ProductDetailsScreen({ route, navigation }: any) {
         <View style={styles.imageContainer}>
           <Image source={product.image} style={styles.image} resizeMode="contain" />
 
-          <Pressable style={styles.favoriteButton} onPress={() => toggleFavorite(product)}>
+          <Pressable accessibilityRole="button" accessibilityLabel={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"} style={styles.favoriteButton} onPress={() => toggleFavorite(product)}>
             <Ionicons name={favorite ? 'heart' : 'heart-outline'} size={28} color={favorite ? colors.error : colors.textLight} />
           </Pressable>
 
-          <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" style={styles.backButton} onPress={() => navigation.goBack()}>
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </Pressable>
         </View>
@@ -48,7 +59,7 @@ export function ProductDetailsScreen({ route, navigation }: any) {
 
           <View style={styles.ratingRow}>
             <Ionicons name="star" size={16} color={colors.secondary} />
-            <Text style={styles.ratingText}>{product.rating} ({product.reviewsCount} avaliações)</Text>
+            <Text style={styles.ratingText}>{product.reviewsCount > 0 ? `${product.rating} (${product.reviewsCount} avaliações)` : 'Novidade · Ainda sem avaliações'}</Text>
           </View>
 
           <Text style={styles.price}>{formatCurrency(product.price)}</Text>
@@ -91,7 +102,7 @@ export function ProductDetailsScreen({ route, navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scroll: { paddingBottom: 100 },
   imageContainer: { position: 'relative', height: 300, backgroundColor: colors.surface },
@@ -100,9 +111,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 40,
     right: 20,
-    backgroundColor: '#FFF',
+    backgroundColor: colors.surface,
     borderRadius: 25,
-    padding: 8,
+    padding: 12,
     shadowColor: '#000',
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -112,9 +123,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 40,
     left: 20,
-    backgroundColor: '#FFF',
+    backgroundColor: colors.surface,
     borderRadius: 25,
-    padding: 8,
+    padding: 12,
     shadowColor: '#000',
     shadowOpacity: 0.2,
     shadowRadius: 4,

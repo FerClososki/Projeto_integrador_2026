@@ -3,12 +3,15 @@ import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { SearchBar } from '../components/SearchBar';
 import { ProductCard } from '../components/ProductCard';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { CartHeaderButton } from '../components/CartHeaderButton';
 import { products } from '../data/products';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { getNumColumns } from '../utils/layout';
 
 export function SearchScreen({ navigation, route }: any) {
+  const { styles } = useThemeStyles(createStyles);
   const initialQuery = route.params?.query || '';
   const [search, setSearch] = useState(initialQuery);
   const numColumns = getNumColumns();
@@ -21,7 +24,11 @@ export function SearchScreen({ navigation, route }: any) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Buscar Brinquedos" onBack={() => navigation.goBack()} />
+      <ScreenHeader
+        title="Buscar Brinquedos"
+        onBack={() => navigation.goBack()}
+        rightAction={<CartHeaderButton onPress={() => navigation.navigate('Cart')} />}
+      />
       
       <View style={styles.searchContainer}>
         <SearchBar value={search} onChangeText={setSearch} onClear={() => setSearch('')} />
@@ -55,7 +62,7 @@ export function SearchScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   searchContainer: { padding: spacing.md, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   list: { padding: spacing.md },

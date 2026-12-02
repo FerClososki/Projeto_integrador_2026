@@ -15,7 +15,7 @@ export function isValidAddress(address: Address) {
   return /^\d{8}$/.test(address.zipCode.replace(/\D/g, ''))
     && !!address.street.trim() && !!address.number.trim()
     && !!address.neighborhood.trim() && !!address.city.trim()
-    && /^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/.test(address.state);
+    && /^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/i.test(address.state.trim());
 }
 
 const key = (userId: string) => `@ToyMania:addresses:${userId}`;

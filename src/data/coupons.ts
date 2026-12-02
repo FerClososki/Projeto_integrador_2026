@@ -4,11 +4,12 @@ export const coupons: Coupon[] = [
   {
     code: 'FRETEGRATIS',
     freeShipping: true,
-    description: 'Frete grátis em compras acima de R$ 100,00',
+    minimumSubtotal: 100,
+    description: 'Frete grátis a partir de R$ 100,00 em produtos',
   },
   {
-    code: 'TOYMANIA10',
-    discountPercentage: 10,
-    description: '10% de desconto em produtos selecionados',
+    code: 'BRINCAR5',
+    discountPercentage: 5,
+    description: '5% de desconto nos produtos. Um cupom por pedido.',
   }
 ];

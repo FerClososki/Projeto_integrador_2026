@@ -52,6 +52,7 @@ export interface SavedPaymentMethod {
 
 export interface Coupon {
   code: string;
+  minimumSubtotal?: number;
   discountPercentage?: number;
   freeShipping?: boolean;
   description: string;

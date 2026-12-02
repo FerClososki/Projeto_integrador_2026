@@ -1,3 +1,5 @@
+import { ThemeToggle } from '../components/ThemeToggle';
+import { ScreenHeader } from '../components/ScreenHeader';
 import React, { useContext, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,11 +7,13 @@ import { AuthContext } from '../context/AuthContext';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { AddressBook } from '../components/AddressBook';
 import { PaymentMethodBook } from '../components/PaymentMethodBook';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
 export function ProfileScreen({ navigation }: any) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const { user, signOut } = useContext(AuthContext);
   const { favorites } = useContext(FavoritesContext);
   const [showAddresses, setShowAddresses] = useState(false);
@@ -17,12 +21,15 @@ export function ProfileScreen({ navigation }: any) {
 
   if (!user) {
     return (
-      <View style={styles.emptyContainer}>
+      <View style={styles.container}>
+        <ScreenHeader rightAction={<ThemeToggle />} title="Meu Perfil" backLabel="Voltar ao Início" onBack={() => navigation.navigate('Home')} />
+        <View style={styles.emptyContainer}>
         <Ionicons name="person-outline" size={60} color={colors.textLight} />
         <Text style={styles.emptyText}>Nenhum usuário logado.</Text>
         <Pressable style={styles.loginButton} onPress={signOut}>
           <Text style={styles.loginButtonText}>Ir para o Login</Text>
         </Pressable>
+        </View>
       </View>
     );
   }
@@ -35,6 +42,8 @@ export function ProfileScreen({ navigation }: any) {
   ];
 
   return (
+    <View style={styles.container}>
+      <ScreenHeader rightAction={<ThemeToggle />} title="Meu Perfil" backLabel="Voltar ao Início" onBack={() => navigation.navigate('Home')} />
     <ScrollView style={styles.container}>
       <View style={styles.header}>
         <View style={styles.avatar}>
@@ -82,10 +91,11 @@ export function ProfileScreen({ navigation }: any) {
       {showAddresses && <AddressBook key={user.id} userId={user.id} onClose={() => setShowAddresses(false)} />}
       {showPayments && <PaymentMethodBook key={user.id} userId={user.id} onClose={() => setShowPayments(false)} />}
     </ScrollView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { alignItems: 'center', padding: spacing.xl, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
   avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },

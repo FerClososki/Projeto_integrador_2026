@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, StyleSheet, ActivityIndicator, PressableProps } from 'react-native';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { spacing } from '../theme/spacing';
 
@@ -10,19 +11,20 @@ interface Props extends PressableProps {
   isLoading?: boolean;
 }
 
-export function PrimaryButton({ title, variant = 'primary', isLoading, ...rest }: Props) {
+export function PrimaryButton({ title, variant = 'primary', isLoading, disabled, ...rest }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const isOutline = variant === 'outline';
   
   return (
-    <Pressable 
+    <Pressable
       style={({ pressed }) => [
         styles.button, 
         isOutline ? styles.outline : styles.primary,
         pressed && { opacity: 0.8 },
         isLoading && { opacity: 0.7 }
       ]} 
-      disabled={isLoading}
       {...rest}
+      disabled={isLoading || disabled}
     >
       {isLoading ? (
         <ActivityIndicator color={isOutline ? colors.primary : '#FFF'} />
@@ -35,7 +37,7 @@ export function PrimaryButton({ title, variant = 'primary', isLoading, ...rest }
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   button: {
     height: 50,
     borderRadius: spacing.borderRadius.pill,

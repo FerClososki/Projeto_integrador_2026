@@ -5,12 +5,14 @@ import { products } from '../data/products';
 import { ProductCard } from '../components/ProductCard';
 import { SearchBar } from '../components/SearchBar';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { getNumColumns } from '../utils/layout';
 
 export function CategoriesScreen({ navigation, route }: any) {
+  const { styles } = useThemeStyles(createStyles);
   const [search, setSearch] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
@@ -36,7 +38,7 @@ export function CategoriesScreen({ navigation, route }: any) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Categorias" showBackButton={false} />
+      <ScreenHeader title="Categorias" backLabel="Voltar ao Início" onBack={() => navigation.navigate('Home')} />
       
       <View style={styles.searchContainer}>
         <SearchBar value={search} onChangeText={setSearch} onClear={() => setSearch('')} />
@@ -87,7 +89,7 @@ export function CategoriesScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   searchContainer: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, backgroundColor: colors.surface },
   filtersContainer: { paddingVertical: spacing.sm },

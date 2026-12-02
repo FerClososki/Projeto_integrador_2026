@@ -4,11 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
 export function RegisterScreen({ navigation }: any) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const { register } = useContext(AuthContext);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -39,7 +41,7 @@ export function RegisterScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={[styles.formContainer, isTablet && styles.formContainerTablet]}>
           
-          <Pressable style={styles.backButton} onPress={() => navigation.goBack()}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Voltar para o login" style={styles.backButton} onPress={() => navigation.goBack()}>
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </Pressable>
 
@@ -69,7 +71,7 @@ export function RegisterScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   scrollContainer: { flexGrow: 1, backgroundColor: colors.background, justifyContent: 'center' },
   formContainer: { padding: spacing.lg, width: '100%' },
   formContainerTablet: { 
@@ -84,7 +86,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
-  backButton: { marginBottom: spacing.md },
+  backButton: { marginBottom: spacing.md, minWidth: 48, minHeight: 48, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: typography.sizes.xl, fontWeight: 'bold', color: colors.text, marginBottom: spacing.lg, textAlign: 'center' },
   form: { marginTop: spacing.md },
   errorText: { color: colors.error, marginBottom: 10, textAlign: 'center' },

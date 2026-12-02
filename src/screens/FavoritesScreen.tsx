@@ -2,11 +2,13 @@ import React, { useContext } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { FavoritesContext } from '../context/FavoritesContext';
 import { ProductCard } from '../components/ProductCard';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { ScreenHeader } from '../components/ScreenHeader';
 
 export function FavoritesScreen({ navigation }: any) {
+  const { styles } = useThemeStyles(createStyles);
   const { favorites } = useContext(FavoritesContext);
 
   return (
@@ -36,7 +38,7 @@ export function FavoritesScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   list: { padding: spacing.md },
   row: { justifyContent: 'space-between' },

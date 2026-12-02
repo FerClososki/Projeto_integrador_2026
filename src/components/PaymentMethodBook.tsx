@@ -6,7 +6,8 @@ import { SavedPaymentMethod } from '../types';
 import { addDemoPaymentMethod, getSavedPaymentMethods, removePaymentMethod, setDefaultPaymentMethod } from '../services/paymentMethodService';
 import { ScreenHeader } from './ScreenHeader';
 import { PrimaryButton } from './PrimaryButton';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function PaymentMethodBook({ userId, onClose, onSelect }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [methods, setMethods] = useState<SavedPaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -91,7 +93,7 @@ export function PaymentMethodBook({ userId, onClose, onSelect }: Props) {
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, backgroundColor: colors.primaryLight, borderRadius: 12, padding: spacing.md, marginBottom: spacing.md },

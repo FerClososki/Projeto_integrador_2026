@@ -13,15 +13,18 @@ import * as Crypto from 'expo-crypto';
 import { deliveryAddress, getSavedAddresses, isValidAddress } from '../services/addressService';
 import { getSavedPaymentMethods } from '../services/paymentMethodService';
 import { findAddressByZipCode } from '../services/zipCodeService';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import { formatCurrency } from '../utils/currency';
+import { calculatePixDiscount, calculateShipping } from '../utils/pricing';
 import { Address, Order, SavedPaymentMethod } from '../types';
 import { createOrderConfirmation, readOrderConfirmation } from '../config/orderConfirmation';
 
 export function CheckoutScreen({ navigation }: any) {
-  const { items, subtotal, clearCart, coupon, applyCoupon, removeCoupon } = useContext(CartContext);
+  const { colors, styles } = useThemeStyles(createStyles);
+  const { items, subtotal, clearCart, coupon, couponDiscount, applyCoupon, removeCoupon } = useContext(CartContext);
   const { addOrder } = useContext(OrderContext);
   const { user } = useContext(AuthContext);
 
@@ -50,36 +53,38 @@ export function CheckoutScreen({ navigation }: any) {
   const confirmationAmount = useRef<number | null>(null);
   const confirmationDeadline = useRef<number | null>(null);
   const handledConfirmationToken = useRef('');
-  const discount = paymentMethod === 'pix' ? subtotal * 0.10 : 0;
-  const freeShipping = coupon?.freeShipping && subtotal >= 100;
-  const shipping = freeShipping ? 0 : (address.state.toUpperCase() === 'PR' ? 15.00 : 25.00);
-  const total = subtotal + shipping - discount;
-  const initialPixTotal = useRef(total);
+  const discount = paymentMethod === 'pix' ? calculatePixDiscount(subtotal - couponDiscount) : 0;
+  const shipping = calculateShipping(address.state, subtotal, !!coupon?.freeShipping, address.zipCode);
+  const freeShipping = shipping === 0;
+  const total = Math.round((subtotal - couponDiscount + shipping - discount) * 100) / 100;
+  const activeConfirmationToken = useRef('');
 
   const requestConfirmationQR = React.useCallback(async (amount: number) => {
-    if (confirmationStarted.current) return;
+    if (confirmationStarted.current && confirmationAmount.current === amount) return;
     confirmationStarted.current = true;
     confirmationAmount.current = amount;
     const token = Crypto.randomUUID();
+    activeConfirmationToken.current = token;
+    setConfirmationResult(null);
     setConfirmationToken(token);
     setConfirmationUrl(`https://toymania-confirmacao-pedido.contentflag5.chatgpt.site/confirm/${token}?amount=${encodeURIComponent(amount.toFixed(2))}`);
     confirmationDeadline.current = Date.now() + 10 * 60 * 1000;
-    setConfirmationReady(true);
+    setConfirmationReady(false);
     setIsCreatingConfirmation(true);
     setConfirmationError('');
     try {
       await createOrderConfirmation(amount, token);
-      setConfirmationReady(true);
+      if (activeConfirmationToken.current === token) setConfirmationReady(true);
     } catch (error) {
-      setConfirmationError(error instanceof Error ? error.message : 'Não foi possível gerar o QR Code.');
+      if (activeConfirmationToken.current === token) setConfirmationError(error instanceof Error ? error.message : 'Não foi possível gerar o QR Code.');
     } finally {
-      setIsCreatingConfirmation(false);
+      if (activeConfirmationToken.current === token) setIsCreatingConfirmation(false);
     }
   }, []);
 
   useEffect(() => {
-    if (paymentMethod === 'pix') void requestConfirmationQR(initialPixTotal.current);
-  }, [paymentMethod, requestConfirmationQR]);
+    if (paymentMethod === 'pix') void requestConfirmationQR(total);
+  }, [paymentMethod, total, requestConfirmationQR]);
 
   const closePaymentMethods = async () => {
     if (user) {
@@ -164,6 +169,7 @@ export function CheckoutScreen({ navigation }: any) {
   }, [address.zipCode]);
 
   const updateAddress = (field: keyof typeof address, value: string) => {
+    value = value.toLowerCase();
     addressEdited.current = true;
     if (field === 'zipCode') savedZipCode.current = null;
     setAddress(current => field === 'zipCode' && current.zipCode !== value
@@ -172,9 +178,9 @@ export function CheckoutScreen({ navigation }: any) {
   };
 
   const handleApplyCoupon = () => {
-    const success = applyCoupon(couponCode);
-    if (!success) {
-      setCouponError('Cupom inválido.');
+    const error = applyCoupon(couponCode);
+    if (error) {
+      setCouponError(error);
     } else {
       setCouponError('');
       setCouponCode('');
@@ -217,7 +223,7 @@ export function CheckoutScreen({ navigation }: any) {
   };
 
   const finishConfirmedOrder = React.useCallback(() => {
-    if (!isValidAddress(address) || !confirmationToken) return;
+    if (!isValidAddress(address) || !confirmationToken || confirmationAmount.current !== total || confirmationResult !== 'confirmed') return;
     setIsLoading(true);
     const newOrder: Order = {
       id: String(Date.now()), date: new Date().toISOString(), items: [...items], total: confirmationAmount.current ?? total, paymentMethod,
@@ -226,7 +232,7 @@ export function CheckoutScreen({ navigation }: any) {
     addOrder(newOrder);
     clearCart();
     navigation.replace('OrderSuccess', { orderId: newOrder.id });
-  }, [address, confirmationToken, paymentMethod, items, total, addOrder, clearCart, navigation]);
+  }, [address, confirmationToken, confirmationResult, paymentMethod, items, total, addOrder, clearCart, navigation]);
 
   const showPaymentResult = React.useCallback((result: 'confirmed' | 'declined') => {
     if (!confirmationToken || handledConfirmationToken.current === confirmationToken) return;
@@ -236,7 +242,7 @@ export function CheckoutScreen({ navigation }: any) {
   }, [confirmationToken]);
 
   useEffect(() => {
-    if (!confirmationToken || !confirmationReady || paymentMethod !== 'pix') return;
+    if (!confirmationToken || !confirmationReady || paymentMethod !== 'pix' || confirmationAmount.current !== total) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let checking = false;
@@ -264,7 +270,7 @@ export function CheckoutScreen({ navigation }: any) {
       }
     });
     return () => { active = false; clearTimeout(timer); appStateSubscription.remove(); };
-  }, [confirmationToken, confirmationReady, paymentMethod, showPaymentResult]);
+  }, [confirmationToken, confirmationReady, paymentMethod, total, showPaymentResult]);
 
   const handleRequestPayment = () => {
     if (paymentMethod !== 'pix') {
@@ -282,33 +288,34 @@ export function CheckoutScreen({ navigation }: any) {
     <View style={styles.container}>
       <ScreenHeader title="Finalizar Compra" onBack={() => navigation.goBack()} />
       
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.sectionTitle}>Endereço de Entrega</Text>
         {user && <Pressable style={styles.addressAction} accessibilityRole="button" onPress={() => setAddressBook('choose')}>
           <Text style={styles.addressLink}>Escolher endereço salvo</Text>
         </Pressable>}
         <View style={styles.card}>
-          <TextInput
+          <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight}
             style={styles.input}
             placeholder="CEP"
             accessibilityLabel="CEP"
-            value={address.zipCode.replace(/(\d{5})(\d)/, '$1-$2')}
+            value={address.zipCode}
             onChangeText={(text) => updateAddress('zipCode', text.replace(/\D/g, '').slice(0, 8))}
-            keyboardType="numeric"
+            keyboardType="number-pad"
             maxLength={9}
+            selectTextOnFocus
           />
           <Text style={[styles.zipCodeHint, zipCodeError ? styles.zipCodeError : null]} accessibilityLiveRegion="polite">
-            {isLookingUpZipCode ? 'Buscando endereço...' : zipCodeError || zipCodeMessage || 'Digite os 8 dígitos do CEP para preencher o endereço.'}
+            {isLookingUpZipCode ? 'Buscando endereço...' : zipCodeError || zipCodeMessage || 'Digite os 8 números do CEP, sem hífen, para preencher o endereço.'}
           </Text>
-          <TextInput style={styles.input} placeholder="Rua / Avenida" value={address.street} onChangeText={(t) => updateAddress('street', t)} editable={!isLookingUpZipCode} />
+          <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={styles.input} placeholder="Rua / Avenida" value={address.street} onChangeText={(t) => updateAddress('street', t)} editable={!isLookingUpZipCode} />
           <View style={styles.row}>
-            <TextInput style={[styles.input, { flex: 1, marginRight: spacing.sm }]} placeholder="Número" value={address.number} onChangeText={(t) => updateAddress('number', t)} keyboardType="numeric" />
-            <TextInput style={[styles.input, { flex: 1 }]} placeholder="Bairro" value={address.neighborhood} onChangeText={(t) => updateAddress('neighborhood', t)} editable={!isLookingUpZipCode} />
+            <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={[styles.input, { flex: 1, marginRight: spacing.sm }]} placeholder="Número" value={address.number} onChangeText={(t) => updateAddress('number', t)} keyboardType="numeric" />
+            <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={[styles.input, { flex: 1 }]} placeholder="Bairro" value={address.neighborhood} onChangeText={(t) => updateAddress('neighborhood', t)} editable={!isLookingUpZipCode} />
           </View>
-          <TextInput style={styles.input} placeholder="Complemento (opcional)" value={address.complement} onChangeText={(t) => updateAddress('complement', t)} />
+          <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={styles.input} placeholder="Complemento (opcional)" value={address.complement} onChangeText={(t) => updateAddress('complement', t)} />
           <View style={styles.row}>
-            <TextInput style={[styles.input, { flex: 1, marginRight: spacing.sm }]} placeholder="Cidade" value={address.city} onChangeText={(t) => updateAddress('city', t)} editable={!isLookingUpZipCode} />
-            <TextInput style={[styles.input, { width: 80 }]} placeholder="UF" value={address.state} onChangeText={(t) => updateAddress('state', t.toUpperCase())} maxLength={2} autoCapitalize="characters" editable={!isLookingUpZipCode} />
+            <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={[styles.input, { flex: 1, marginRight: spacing.sm }]} placeholder="Cidade" value={address.city} onChangeText={(t) => updateAddress('city', t)} editable={!isLookingUpZipCode} />
+            <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight} style={[styles.input, { width: 80 }]} placeholder="UF" value={address.state} onChangeText={(t) => updateAddress('state', t)} maxLength={2} editable={!isLookingUpZipCode} />
           </View>
           {user && <Pressable style={styles.addressAction} accessibilityRole="button" disabled={isLookingUpZipCode} onPress={() => {
             if (!isValidAddress(address)) { Alert.alert('Complete o endereço', 'Preencha os campos do endereço antes de salvar.'); return; }
@@ -328,13 +335,13 @@ export function CheckoutScreen({ navigation }: any) {
           </Pressable>
           {paymentMethod === 'pix' && <View style={styles.pixPanel}>
             <Text style={styles.pixTitle}>Pagar compra na Toy Mania</Text>
-            <Text style={styles.pixAmount}>{formatCurrency(confirmationAmount.current ?? total)}</Text>
-            {confirmationUrl ? <QRCode value={confirmationUrl} size={230} ecl="H" quietZone={12} /> : <Text style={styles.pixExplanation}>Preparando QR Code…</Text>}
+            <Text style={styles.pixAmount}>{formatCurrency(total)}</Text>
+            {confirmationUrl && confirmationAmount.current === total ? <QRCode value={confirmationUrl} size={230} ecl="H" quietZone={12} /> : <Text style={styles.pixExplanation}>Preparando QR Code…</Text>}
             {isCreatingConfirmation && <Text style={styles.pixExplanation}>Conectando a confirmação ao aplicativo…</Text>}
             <Text style={styles.pixQuestion}>Escaneie com outro celular</Text>
             <Text style={styles.pixExplanation}>No outro celular, escolha Sim ou Não para confirmar o pedido. Nenhum pagamento será realizado.</Text>
             {confirmationError ? <Text style={styles.pixDemoLabel}>{confirmationError}</Text> : null}
-            {confirmationResult && <View style={[styles.paymentResultCard, confirmationResult === 'declined' && styles.paymentResultCardDeclined]} accessibilityLiveRegion="assertive">
+            {confirmationResult && confirmationAmount.current === total && <View style={[styles.paymentResultCard, confirmationResult === 'declined' && styles.paymentResultCardDeclined]} accessibilityLiveRegion="assertive">
               <Ionicons name={confirmationResult === 'confirmed' ? 'checkmark-circle' : 'close-circle'} size={34} color={confirmationResult === 'confirmed' ? colors.success : colors.error} />
               <Text style={[styles.paymentResultTitle, confirmationResult === 'declined' && styles.paymentResultTitleDeclined]}>
                 {confirmationResult === 'confirmed' ? 'Pagamento efetuado' : 'Pagamento não efetuado'}
@@ -368,12 +375,11 @@ export function CheckoutScreen({ navigation }: any) {
           {!coupon ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <TextInput 
+                <TextInput autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.textLight}
                   style={[styles.input, { flex: 1, marginBottom: 0 }]} 
                   placeholder="Digite o cupom" 
                   value={couponCode} 
                   onChangeText={setCouponCode} 
-                  autoCapitalize="characters" 
                 />
                 <Pressable 
                   style={{ backgroundColor: colors.primary, padding: 10, borderRadius: 8, marginLeft: 8 }} 
@@ -397,7 +403,8 @@ export function CheckoutScreen({ navigation }: any) {
         <Text style={styles.sectionTitle}>Resumo do Pedido</Text>
         <View style={styles.card}>
           <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Produtos</Text><Text style={styles.summaryValue}>{formatCurrency(subtotal)}</Text></View>
-          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Frete ({address.state})</Text><Text style={styles.summaryValue}>{freeShipping ? 'Grátis' : formatCurrency(shipping)}</Text></View>
+          <View style={styles.summaryRow}><Text style={styles.summaryLabel}>{address.zipCode.replace(/\D/g, '').length === 8 ? 'Frete pelo CEP' : 'Frete estimado'}</Text><Text style={styles.summaryValue}>{freeShipping ? 'Grátis' : formatCurrency(shipping)}</Text></View>
+          {couponDiscount > 0 && <View style={styles.summaryRow}><Text style={styles.summaryLabelDiscount}>Cupom {coupon?.code}</Text><Text style={styles.summaryValueDiscount}>- {formatCurrency(couponDiscount)}</Text></View>}
           {discount > 0 && <View style={styles.summaryRow}><Text style={styles.summaryLabelDiscount}>Desconto Pix</Text><Text style={styles.summaryValueDiscount}>- {formatCurrency(discount)}</Text></View>}
           <View style={[styles.summaryRow, { marginTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm }]}>
             <Text style={styles.summaryTotalLabel}>Total</Text>
@@ -430,7 +437,7 @@ export function CheckoutScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   sectionTitle: { fontSize: typography.sizes.md, fontWeight: 'bold', color: colors.text, marginBottom: spacing.sm, marginTop: spacing.sm },
@@ -454,8 +461,8 @@ const styles = StyleSheet.create({
   pixDemoLabel: { color: colors.error, fontSize: typography.sizes.xs, fontWeight: 'bold', textAlign: 'center', marginTop: spacing.sm },
   pixQuestion: { color: colors.text, fontSize: typography.sizes.md, fontWeight: 'bold', textAlign: 'center', marginTop: spacing.md },
   pixExplanation: { color: colors.textLight, fontSize: typography.sizes.xs, textAlign: 'center', lineHeight: 18, marginTop: spacing.xs },
-  paymentResultCard: { width: '100%', alignItems: 'center', backgroundColor: '#EAF8F0', borderRadius: spacing.borderRadius.md, padding: spacing.md, marginTop: spacing.md },
-  paymentResultCardDeclined: { backgroundColor: '#FFF0F0' },
+  paymentResultCard: { width: '100%', alignItems: 'center', backgroundColor: colors.successSurface, borderRadius: spacing.borderRadius.md, padding: spacing.md, marginTop: spacing.md },
+  paymentResultCardDeclined: { backgroundColor: colors.errorSurface },
   paymentResultTitle: { color: colors.success, fontSize: typography.sizes.md, fontWeight: 'bold', marginTop: spacing.xs },
   paymentResultTitleDeclined: { color: colors.error },
   paymentResultText: { color: colors.text, fontSize: typography.sizes.sm, textAlign: 'center', lineHeight: 20, marginTop: spacing.xs },

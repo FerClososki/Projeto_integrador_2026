@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 
 const size = 25;
 
@@ -21,6 +22,7 @@ function isDarkModule(row: number, column: number) {
 }
 
 export function FakePixQRCode() {
+  const { styles } = useThemeStyles(createStyles);
   return <View style={styles.container} accessibilityLabel="QR Code ilustrativo, sem valor para pagamento">
     <View style={styles.grid}>
       {Array.from({ length: size }, (_, row) => <View key={row} style={styles.row}>
@@ -34,7 +36,7 @@ export function FakePixQRCode() {
   </View>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { width: 252, maxWidth: '100%', aspectRatio: 1, alignSelf: 'center', padding: 10, backgroundColor: '#FFF', borderRadius: 14, borderWidth: 1, borderColor: colors.border, position: 'relative' },
   grid: { flex: 1 },
   row: { flex: 1, flexDirection: 'row' },

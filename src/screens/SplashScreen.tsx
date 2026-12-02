@@ -1,10 +1,12 @@
 import React, { useEffect, useContext } from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { AuthContext } from '../context/AuthContext';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { typography } from '../theme/typography';
 
 export function SplashScreen({ navigation }: any) {
+  const { styles } = useThemeStyles(createStyles);
   const { isLoading, user } = useContext(AuthContext);
 
     useEffect(() => {
@@ -30,7 +32,7 @@ export function SplashScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 200, height: 200, marginBottom: 20 },
   title: { fontSize: typography.sizes.xxl, fontWeight: 'bold', color: colors.primary },

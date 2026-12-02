@@ -6,7 +6,8 @@ import { SavedAddress, emptyAddress, getSavedAddresses, saveAddress, removeAddre
 import { AddressEditor } from './AddressEditor';
 import { ScreenHeader } from './ScreenHeader';
 import { PrimaryButton } from './PrimaryButton';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function AddressBook({ userId, onClose, onSelect, initialAddress }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const createDraft = (address = emptyAddress): SavedAddress => ({ ...address,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, label: '', isDefault: false });
   const [editing, setEditing] = useState<SavedAddress | null>(() => initialAddress ? createDraft(initialAddress) : null);
@@ -88,7 +90,7 @@ export function AddressBook({ userId, onClose, onSelect, initialAddress }: Props
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   card: { padding: spacing.md, marginTop: spacing.md, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },

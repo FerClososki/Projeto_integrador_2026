@@ -8,8 +8,9 @@ import { AuthProvider } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 import { FavoritesProvider } from './src/context/FavoritesContext';
 import { OrderProvider } from './src/context/OrderContext';
-import { AppNavigator } from './src/navigation/AppNavigator';
 import { colors } from './src/theme/colors';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { MascotHelp } from './src/components/MascotHelp';
 
 // Força o app a usar o português e evita textos em inglês herdados do sistema
 I18nManager.allowRTL(false);
@@ -45,7 +46,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
   }
 }
 
-export default function App() {
+export default function App({ children }: { children: ReactNode }) {
   const [fontsLoaded] = useFonts({
     Nunito_400Regular,
     Nunito_500Medium,
@@ -58,20 +59,30 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <ThemeProvider>
+      <ThemedStatusBar />
       <ErrorBoundary>
         <AuthProvider>
           <CartProvider>
             <FavoritesProvider>
               <OrderProvider>
-                <AppNavigator />
+                <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1 }}>{children}</View>
+                  <MascotHelp />
+                </View>
               </OrderProvider>
             </FavoritesProvider>
           </CartProvider>
         </AuthProvider>
       </ErrorBoundary>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+function ThemedStatusBar() {
+  const { colors, isDark } = useTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} />;
 }
 
 const styles = StyleSheet.create({

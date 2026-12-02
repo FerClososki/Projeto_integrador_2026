@@ -1,9 +1,11 @@
 import React, { useContext } from 'react';
 import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ThemeToggle } from './ThemeToggle';
 import { AuthContext } from '../context/AuthContext';
 import { CartContext } from '../context/CartContext';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export function AppHeader({ onOpenCart }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const { user } = useContext(AuthContext);
   const { items } = useContext(CartContext);
 
@@ -25,13 +28,15 @@ export function AppHeader({ onOpenCart }: Props) {
           style={styles.logo} 
           resizeMode="contain" 
         />
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.greeting}>Olá, {user?.name?.split(' ')[0] || 'Visitante'}!</Text>
           <Text style={styles.subtitle}>O que vamos brincar hoje?</Text>
         </View>
       </View>
 
-      <Pressable style={styles.cartButton} onPress={onOpenCart}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <ThemeToggle />
+      <Pressable accessibilityRole="button" accessibilityLabel={`Abrir sacola, ${totalItems} itens`} style={styles.cartButton} onPress={onOpenCart}>
         <Ionicons name="bag-handle-outline" size={24} color={colors.primary} />
         {totalItems > 0 && (
           <View style={styles.badge}>
@@ -39,11 +44,12 @@ export function AppHeader({ onOpenCart }: Props) {
           </View>
         )}
       </Pressable>
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -54,7 +60,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  left: { flexDirection: 'row', alignItems: 'center' },
+  left: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   logo: { width: 48, height: 48, marginRight: spacing.sm },
   greeting: { fontSize: typography.sizes.md, fontWeight: 'bold', color: colors.text },
   subtitle: { fontSize: typography.sizes.xs, color: colors.textLight },

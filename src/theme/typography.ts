@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 export const typography = {
   fontFamily: {
     regular: 'Nunito_400Regular',

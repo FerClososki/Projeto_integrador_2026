@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, TextInput, Text, StyleSheet, TextInputProps, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { typography } from '../theme/typography';
 import { spacing } from '../theme/spacing';
 
@@ -11,18 +12,21 @@ interface Props extends TextInputProps {
   isPassword?: boolean;
 }
 
-export function CustomInput({ label, error, isPassword, ...rest }: Props) {
+export function CustomInput({ label, error, isPassword, value, onChangeText, ...rest }: Props) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputWrapper, error ? styles.inputError : null]}>
-        <TextInput
+        <TextInput autoCapitalize="none" autoCorrect={false}
           style={styles.input}
           placeholderTextColor={colors.textLight}
           secureTextEntry={isPassword && !showPassword}
           {...rest}
+          value={isPassword ? value : value?.toLowerCase()}
+          onChangeText={text => onChangeText?.(isPassword ? text : text.toLowerCase())}
         />
         {isPassword && (
           <Pressable onPress={() => setShowPassword(!showPassword)}>
@@ -39,7 +43,7 @@ export function CustomInput({ label, error, isPassword, ...rest }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { marginBottom: spacing.md },
   label: { fontSize: typography.sizes.sm, color: colors.text, marginBottom: spacing.xs, fontWeight: '500' },
   inputWrapper: {

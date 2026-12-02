@@ -1,13 +1,16 @@
+import { ThemeToggle } from '../components/ThemeToggle';
 import React, { useState, useContext } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { AuthContext } from '../context/AuthContext';
 import { CustomInput } from '../components/CustomInput';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
 export function LoginScreen({ navigation }: any) {
+  const { styles } = useThemeStyles(createStyles);
   const { signIn } = useContext(AuthContext);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,6 +33,7 @@ export function LoginScreen({ navigation }: any) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={[styles.formContainer, isTablet && styles.formContainerTablet]}>
+          <View style={{ alignItems: 'flex-end' }}><ThemeToggle /></View>
           <Text style={styles.title}>Bem-vindo à Toy Mania!</Text>
           <Text style={styles.subtitle}>Entre para explorar um mundo de diversão e magia.</Text>
 
@@ -68,7 +72,7 @@ export function LoginScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   scrollContainer: { flexGrow: 1, backgroundColor: colors.background, justifyContent: 'center' },
   formContainer: { padding: spacing.lg, width: '100%' },
   formContainerTablet: { 

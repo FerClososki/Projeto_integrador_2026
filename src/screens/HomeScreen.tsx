@@ -1,21 +1,22 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, FlatList, Pressable, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import { AppHeader } from '../components/AppHeader';
 import { SearchBar } from '../components/SearchBar';
 import { ProductCard } from '../components/ProductCard';
 import { products } from '../data/products';
 import { categories } from '../data/categories';
 import { coupons } from '../data/coupons';
-import { CartContext } from '../context/CartContext';
-import { colors } from '../theme/colors';
+import { useThemeStyles } from '../context/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
 export function HomeScreen({ navigation }: any) {
+  const { colors, styles } = useThemeStyles(createStyles);
   const [search, setSearch] = useState('');
-  const { items } = useContext(CartContext);
 
   const popularCategories = categories.slice(0, 5);
   const featuredProducts = products.slice(0, 4);
@@ -23,7 +24,7 @@ export function HomeScreen({ navigation }: any) {
 
   const handleSearch = () => {
     if (search.trim()) {
-      navigation.navigate('Search', { query: search });
+      navigation.navigate('Search', { query: search.trim() });
     }
   };
 
@@ -42,6 +43,7 @@ export function HomeScreen({ navigation }: any) {
           <SearchBar
             value={search}
             onChangeText={setSearch}
+            onSubmit={handleSearch}
             onClear={() => setSearch('')}
           />
         </View>
@@ -49,8 +51,8 @@ export function HomeScreen({ navigation }: any) {
         {/* Banner Promocional */}
         <View style={styles.banner}>
           <View style={styles.bannerContent}>
-            <Text style={styles.bannerTitle}>Até 40% OFF em{'\n'}Brinquedos Educativos</Text>
-            <Pressable style={styles.bannerButton} onPress={() => navigation.navigate('Categories', { categoryId: '5' })}>
+            <Text style={styles.bannerTitle}>40% OFF em{'\n'}Brinquedos Selecionados</Text>
+            <Pressable accessibilityRole="button" style={styles.bannerButton} onPress={() => router.push('/promocoes')}>
               <Text style={styles.bannerButtonText}>Aproveitar</Text>
             </Pressable>
           </View>
@@ -155,7 +157,7 @@ export function HomeScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scrollContent: { paddingBottom: spacing.xl },
   searchContainer: { padding: spacing.md },
@@ -172,7 +174,7 @@ const styles = StyleSheet.create({
   bannerContent: { flex: 1 },
   bannerTitle: { fontSize: typography.sizes.lg, fontWeight: 'bold', color: '#FFF', marginBottom: spacing.sm },
   bannerButton: { backgroundColor: colors.secondary, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: spacing.borderRadius.pill, alignSelf: 'flex-start' },
-  bannerButtonText: { color: colors.text, fontWeight: 'bold', fontSize: typography.sizes.sm },
+  bannerButtonText: { color: colors.onSecondary, fontWeight: 'bold', fontSize: typography.sizes.sm },
   bannerImage: { width: 100, height: 100, borderRadius: 50, marginLeft: spacing.sm, borderWidth: 3, borderColor: '#FFF' },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.md, marginTop: spacing.lg, marginBottom: spacing.sm },
   sectionTitle: { fontSize: typography.sizes.lg, fontWeight: 'bold', color: colors.text },
