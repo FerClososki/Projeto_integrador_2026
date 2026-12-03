@@ -18,6 +18,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.toymania.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.png",
         "backgroundColor": "#F8F9FA"
@@ -27,6 +28,15 @@
       "expo-font",
       "expo-router"
     ],
-    "scheme": "toymania"
+    "scheme": "toymania",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "10006314-68d2-4780-b94a-7679bf2fbd07"
+      }
+    },
+    "owner": "leonardotirado1997"
   }
 }
